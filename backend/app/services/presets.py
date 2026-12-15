@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from datetime import datetime, timezone
 
 PLATFORM_PRESETS: dict[str, tuple[int, int, str]] = {
@@ -38,11 +39,20 @@ MODEL_FOR_PROVIDER: dict[str, str] = {
     "gemini": "gemini-3-pro-image-preview",
 }
 
-_BRAND_NAME_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+_HYPHEN_RUNS = re.compile(r"-+")
+
+
+def _is_name_char(ch: str) -> bool:
+    # Letters (L*), marks such as Arabic tashkeel (M*) and digits (N*) in any
+    # script. Everything else (spaces, punctuation, path separators, and
+    # invisible format/bidi controls like U+202E) becomes a hyphen.
+    return unicodedata.category(ch)[0] in "LMN"
 
 
 def sanitize_brand_name(raw: str) -> str:
-    cleaned = _BRAND_NAME_NON_ALNUM.sub("-", raw.lower()).strip("-")
+    normalized = unicodedata.normalize("NFC", raw).lower()
+    hyphenated = "".join(ch if _is_name_char(ch) else "-" for ch in normalized)
+    cleaned = _HYPHEN_RUNS.sub("-", hyphenated).strip("-")
     if not cleaned:
         return "brand"
     truncated = cleaned[:40].rstrip("-")
