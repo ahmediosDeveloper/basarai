@@ -40,8 +40,30 @@ def test_sanitize_brand_name_simple():
     assert sanitize_brand_name("My Brand!") == "my-brand"
 
 
-def test_sanitize_brand_name_non_ascii_fallback():
-    assert sanitize_brand_name("日本語") == "brand"
+def test_sanitize_brand_name_keeps_arabic():
+    assert sanitize_brand_name("متجر نجدي") == "متجر-نجدي"
+
+
+def test_sanitize_brand_name_keeps_arabic_with_diacritics():
+    # Tashkeel marks stay attached to their letters, not split into hyphens.
+    assert sanitize_brand_name("مَتْجَر") == "مَتْجَر"
+
+
+def test_sanitize_brand_name_keeps_other_scripts():
+    assert sanitize_brand_name("日本語") == "日本語"
+
+
+def test_sanitize_brand_name_mixed_arabic_and_english():
+    assert sanitize_brand_name("Basar بصر!") == "basar-بصر"
+
+
+def test_sanitize_brand_name_strips_filename_unsafe_chars():
+    assert sanitize_brand_name('a/b\\c:d*e?"<>|') == "a-b-c-d-e"
+
+
+def test_sanitize_brand_name_drops_bidi_control_chars():
+    # U+202E (right-to-left override) could disguise the file extension.
+    assert sanitize_brand_name("evil\u202egnp.exe") == "evil-gnp-exe"
 
 
 def test_sanitize_brand_name_only_punctuation_fallback():
